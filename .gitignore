@@ -32,3 +32,93 @@ google-services.json
 
 # Android Profiling
 *.hprof
+protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        seatCountInput = findViewById(R.id.seatCountInput);
+        passengerNameInput = findViewById(R.id.passengerNameInput);
+        totalAmountText = findViewById(R.id.totalAmountText);
+        routeInfoText = findViewById(R.id.routeInfoText);
+        dateText = findViewById(R.id.dateText);
+        bookButton = findViewById(R.id.bookButton);
+        pickDateButton = findViewById(R.id.pickDateButton);
+
+        routeInfoText.setText("Route: Karhal → Brindavan → Govardhan Parikrama\nPrice: ₹300 per seat");
+
+        // Date Picker Button
+        pickDateButton.setOnClickListener(v -> showDatePicker());
+
+        // Book Button
+        bookButton.setOnClickListener(v -> {
+            String seatStr = seatCountInput.getText().toString().trim();
+            String passengerName = passengerNameInput.getText().toString().trim();
+
+            if (passengerName.isEmpty()) {
+                Toast.makeText(MainActivity.this, "Please enter passenger name", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (seatStr.isEmpty()) {
+                Toast.makeText(MainActivity.this, "Please enter seat count", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (selectedDate.isEmpty()) {
+                Toast.makeText(MainActivity.this, "Please select journey date", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int seatCount = Integer.parseInt(seatStr);
+            int totalAmount = seatCount * TICKET_PRICE;
+            totalAmountText.setText("Total Amount: ₹" + totalAmount);
+
+            generatePdfTicket(passengerName, seatCount, selectedDate, totalAmount);
+
+            Toast.makeText(MainActivity.this, "Ticket generated in Downloads folder", Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void showDatePicker() {
+        final Calendar calendar = Calendar.getInstance();
+        int year = calendar.get(Calendar.YEAR);
+        int month = calendar.get(Calendar.MONTH);
+        int day = calendar.get(Calendar.DAY_OF_MONTH);
+
+        DatePickerDialog datePicker = new DatePickerDialog(MainActivity.this,
+                (view, year1, month1, dayOfMonth) -> {
+                    selectedDate = dayOfMonth + "/" + (month1 + 1) + "/" + year1;
+                    dateText.setText("Journey Date: " + selectedDate);
+                }, year, month, day);
+        datePicker.show();
+    }
+
+    private void generatePdfTicket(String name, int seats, String date, int totalAmount) {
+        try {
+            Document document = new Document();
+            String filePath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    + "/BusTicket_" + System.currentTimeMillis() + ".pdf";
+            PdfWriter.getInstance(document, new FileOutputStream(new File(filePath)));
+            document.open();
+
+            // Title
+            Font titleFont = new Font(Font.FontFamily.HELVETICA, 20, Font.BOLD);
+            Paragraph title = new Paragraph("Bus Booking Ticket", titleFont);
+            title.setAlignment(Element.ALIGN_CENTER);
+            document.add(title);
+
+            document.add(new Paragraph(" "));
+            document.add(new Paragraph("Passenger Name: " + name));
+            document.add(new Paragraph("Seats Booked: " + seats));
+            document.add(new Paragraph("Journey Date: " + date));
+            document.add(new Paragraph("Route: Karhal → Brindavan → Govardhan Parikrama"));
+            document.add(new Paragraph("Total Amount: ₹" + totalAmount));
+            document.add(new Paragraph("Note: Please pay at the counter before boarding."));
+            document.add(new Paragraph(" "));
+            document.add(new Paragraph("Thank you for booking with us!"));
+
+            document.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Error generating PDF", Toast.LENGTH_SHORT).show();
+        }
+    }
+}
